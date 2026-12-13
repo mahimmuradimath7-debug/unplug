@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "Unplug",
+    "slug": "unplug",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0F1226"
+    },
+    "ios": {
+      "bundleIdentifier": "com.unplug.app"
+    },
+    "android": {
+      "package": "com.unplug.app",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0F1226"
+      }
+    }
+  }
+}
