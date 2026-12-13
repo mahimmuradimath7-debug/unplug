@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="unplug_accessibility_description">Unplug checks the currently opened app package name locally so it can block distracting apps during focus sessions, schedules, and daily limits without reading personal content or keystrokes.</string>
+</resources>

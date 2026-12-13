@@ -2,24 +2,47 @@
   "expo": {
     "name": "Unplug",
     "slug": "unplug",
-    "version": "1.0.0",
+    "scheme": "unplug",
+    "version": "2.0.0",
     "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "dark",
-    "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#0F1226"
-    },
     "ios": {
-      "bundleIdentifier": "com.unplug.app"
+      "bundleIdentifier": "com.unplug.app",
+      "supportsTablet": false
     },
     "android": {
       "package": "com.unplug.app",
-      "versionCode": 1,
+      "versionCode": 2,
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#0F1226"
+        "foregroundImage": "./assets/adaptive-foreground.png",
+        "backgroundImage": "./assets/adaptive-background.png"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-notifications",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "backgroundColor": "#F6F7FB",
+          "dark": {
+            "backgroundColor": "#0A0D1F",
+            "image": "./assets/splash-icon.png"
+          }
+        }
+      ],
+      "expo-font",
+      "./plugins/withUnplugBlocker"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "fd53e943-8d92-4bc5-9fe3-a0250650f275"
       }
     }
   }

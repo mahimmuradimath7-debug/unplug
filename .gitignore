@@ -1,9 +1,14 @@
 node_modules/
 db.json
+*.db
+*.db-shm
+*.db-wal
 .env
 .expo/
 dist/
 web-build/
+/mobile/android/
+/mobile/ios/
 *.jks
 *.p8
 *.p12

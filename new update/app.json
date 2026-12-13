@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "Unplug",
+    "slug": "unplug",
+    "scheme": "unplug",
+    "version": "2.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "icon": "./assets/icon.png",
+    "ios": { "bundleIdentifier": "com.unplug.app", "supportsTablet": false },
+    "android": {
+      "package": "com.unplug.app",
+      "versionCode": 2,
+      "adaptiveIcon": { "foregroundImage": "./assets/adaptive-foreground.png", "backgroundImage": "./assets/adaptive-background.png" }
+    },
+    "web": { "favicon": "./assets/favicon.png" },
+    "plugins": [
+      "expo-router",
+      "expo-notifications",
+      ["expo-splash-screen", { "image": "./assets/splash-icon.png", "imageWidth": 160, "backgroundColor": "#F6F7FB", "dark": { "backgroundColor": "#0A0D1F", "image": "./assets/splash-icon.png" } }]
+    ]
+  }
+}
