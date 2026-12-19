@@ -61,6 +61,16 @@ describe('Unplug API integration', () => {
     app.locals.db.close();
   });
 
+  test('health endpoint, security headers, and 404 handler', async () => {
+    const h = await request(app).get('/health').expect(200);
+    expect(h.body.ok).toBe(true);
+    expect(h.body.db).toBe('ok');
+    expect(h.headers['x-content-type-options']).toBe('nosniff');
+
+    const miss = await request(app).get('/api/does-not-exist').expect(404);
+    expect(miss.body.error).toBe('Route not found');
+  });
+
   test('auth, baseline assessment, rules sync, sessions, idempotency, gamification, and groups', async () => {
     const reg = await request(app)
       .post('/api/auth/register')

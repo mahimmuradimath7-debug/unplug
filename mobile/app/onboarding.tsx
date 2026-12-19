@@ -2,10 +2,9 @@ import React, { useRef, useState } from 'react';
 import { FlatList, Platform, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { FadeInDown } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
 import { useAuth } from '../src/auth';
 import { assessmentStore } from '../src/blocker';
-import { Button, Card, Logo, PressableScale, Screen } from '../src/ui';
+import { Button, Card, Logo, PressableScale, Screen, haptic } from '../src/ui';
 import { radius, space, type, useTheme } from '../src/theme';
 
 const USAGE_OPTS = [
@@ -35,7 +34,7 @@ export default function Onboarding() {
   const ref = useRef<FlatList>(null);
 
   const toggleDistraction = (item: string) => {
-    Haptics.selectionAsync();
+    haptic.select();
     setDistractions((prev) =>
       prev.includes(item) ? prev.filter((x) => x !== item) : [...prev, item]
     );
@@ -98,7 +97,7 @@ export default function Onboarding() {
                       <View key={o.label} style={{ flex: 1 }}>
                         <PressableScale
                           label={`Daily usage ${o.label}`}
-                          onPress={() => { Haptics.selectionAsync(); setBaselineMinutes(o.minutes); }}
+                          onPress={() => { haptic.select(); setBaselineMinutes(o.minutes); }}
                           style={{
                             minHeight: 52,
                             borderRadius: radius.md,
@@ -152,7 +151,7 @@ export default function Onboarding() {
                       <View key={g.label} style={{ flex: 1 }}>
                         <PressableScale
                           label={`Goal ${g.label}`}
-                          onPress={() => { Haptics.selectionAsync(); setDailyGoalMinutes(g.minutes); }}
+                          onPress={() => { haptic.select(); setDailyGoalMinutes(g.minutes); }}
                           style={{
                             minHeight: 52,
                             borderRadius: radius.md,

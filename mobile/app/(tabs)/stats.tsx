@@ -3,10 +3,9 @@ import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
-import * as Haptics from 'expo-haptics';
 import { api } from '../../src/api';
 import { useAuth } from '../../src/auth';
-import { Card, Empty, PressableScale, Screen, Skeleton } from '../../src/ui';
+import { Card, Empty, PressableScale, Screen, Skeleton, haptic } from '../../src/ui';
 import { radius, space, type, useTheme } from '../../src/theme';
 
 type StatsData = { totalMinutes: number; sessions: number; failed: number; last7: { date: string; minutes: number }[] };
@@ -72,11 +71,11 @@ export default function Stats() {
     try {
       const r = await api<{ redemption: Redemption; user: any }>(`/api/rewards/${rewardId}/redeem`, 'POST');
       setUser(r.user);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      haptic.success();
       setMsg(`Unlocked ${r.redemption.title}: ${r.redemption.code}`);
       await load();
     } catch (e: any) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      haptic.error();
       setMsg(e.message);
     }
   };

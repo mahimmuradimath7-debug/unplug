@@ -17,6 +17,8 @@ class UnplugAccessibilityService : AccessibilityService() {
   private var currentPkg: String? = null
   private var enteredAtMs: Long = 0L
   private var lastNudgeAtMs: Long = 0L
+  private var lastBlockedPkg: String? = null
+  private var lastBlockedAtMs: Long = 0L
 
   private val scrollCheckRunnable = object : Runnable {
     override fun run() {
@@ -48,6 +50,12 @@ class UnplugAccessibilityService : AccessibilityService() {
     val decision = UnplugPolicyStore.evaluateBlock(this, pkg)
     if (decision != null) {
       resetScrollMonitor()
+      val now = System.currentTimeMillis()
+      if (pkg == lastBlockedPkg && (now - lastBlockedAtMs) < 800L) {
+        return
+      }
+      lastBlockedPkg = pkg
+      lastBlockedAtMs = now
       performGlobalAction(GLOBAL_ACTION_HOME)
       if (Settings.canDrawOverlays(this)) {
         BlockerOverlay.show(this, decision)

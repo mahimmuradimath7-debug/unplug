@@ -21,6 +21,7 @@ import android.widget.TextView
 object BlockerOverlay {
   private val mainHandler = Handler(Looper.getMainLooper())
   private var overlayView: View? = null
+  private var countdownRunnable: Runnable? = null
 
   fun show(context: Context, decision: BlockDecision) {
     if (!Settings.canDrawOverlays(context)) return
@@ -71,7 +72,7 @@ object BlockerOverlay {
           setTextColor(Color.parseColor("#9AA3C7"))
           setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
           gravity = Gravity.CENTER
-          setPadding(0, 0, 0, dp(context, 20))
+          setPadding(0, 0, 0, dp(context, 18))
         }
 
         card.addView(badge)
@@ -79,15 +80,30 @@ object BlockerOverlay {
         card.addView(subtitle)
 
         if (decision.endsAt > System.currentTimeMillis()) {
-          val remainMin = ((decision.endsAt - System.currentTimeMillis()) / 60000L) + 1
           val timerText = TextView(context).apply {
-            text = "About $remainMin min remaining"
             setTextColor(Color.parseColor("#F5F6FF"))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
             setTypeface(typeface, Typeface.BOLD)
             setPadding(0, 0, 0, dp(context, 20))
           }
           card.addView(timerText)
+
+          val tick = object : Runnable {
+            override fun run() {
+              if (overlayView == null) return
+              val remainSec = ((decision.endsAt - System.currentTimeMillis()) / 1000L).coerceAtLeast(0L)
+              val mm = remainSec / 60L
+              val ss = remainSec % 60L
+              timerText.text = String.format("%02d:%02d remaining", mm, ss)
+              if (remainSec > 0L) {
+                mainHandler.postDelayed(this, 1000L)
+              } else {
+                dismissInternal(context)
+              }
+            }
+          }
+          countdownRunnable = tick
+          tick.run()
         }
 
         val backBtn = Button(context).apply {
@@ -148,6 +164,8 @@ object BlockerOverlay {
   }
 
   private fun dismissInternal(context: Context) {
+    countdownRunnable?.let { mainHandler.removeCallbacks(it) }
+    countdownRunnable = null
     val view = overlayView ?: return
     overlayView = null
     try {

@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
 import { api, flushQueue, store } from '../src/api';
 import { User, useAuth } from '../src/auth';
 import {
@@ -12,7 +11,7 @@ import {
   rulesStore,
   syncNativePolicy,
 } from '../src/blocker';
-import { Button, FloatingInput, Logo, Screen } from '../src/ui';
+import { Button, FloatingInput, Logo, Screen, haptic } from '../src/ui';
 import { type, useTheme } from '../src/theme';
 
 export default function Login() {
@@ -29,7 +28,10 @@ export default function Login() {
     if (!/^\S+@\S+\.\S+$/.test(f.email.trim())) e.email = 'Enter a valid email';
     if (f.password.length < 6) e.password = 'At least 6 characters';
     setErr(e);
-    if (Object.keys(e).length) return Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    if (Object.keys(e).length) {
+      haptic.warning();
+      return;
+    }
     setBusy(true);
     try {
       const r = await api<{ token: string; user: User }>(`/api/auth/${mode}`, 'POST', {
@@ -60,7 +62,7 @@ export default function Login() {
       setUser(u);
     } catch (x: any) {
       setErr({ form: x.message });
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      haptic.error();
     }
     setBusy(false);
   };

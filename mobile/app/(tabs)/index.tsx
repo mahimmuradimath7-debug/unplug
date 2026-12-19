@@ -13,7 +13,6 @@ import Animated, {
 import Svg, { Circle, Defs, LinearGradient as SG, Stop } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import * as Haptics from 'expo-haptics';
 import * as Notifications from 'expo-notifications';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { Active, activeStore, api, flushQueue, queueFinish } from '../../src/api';
@@ -21,11 +20,12 @@ import { useAuth } from '../../src/auth';
 import {
   getInstalledApps,
   getPermissionStatus,
+  getTodayTotalMinutes,
   PermissionStatus,
   rulesStore,
   syncNativePolicy,
 } from '../../src/blocker';
-import { Button, Card, PressableScale, Screen } from '../../src/ui';
+import { Button, Card, PressableScale, Screen, haptic } from '../../src/ui';
 import { radius, space, type, useTheme } from '../../src/theme';
 
 const AC = Animated.createAnimatedComponent(Circle);
@@ -70,12 +70,10 @@ function Ring({ size, progress, children }: { size: number; progress: SharedValu
 // Only this small component re-renders on timer tick, keeping the parent screen idle.
 function Countdown({ endsAt, onDone }: { endsAt: number; onDone: () => void }) {
   const { c } = useTheme();
-  const left = () => Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
-  const [s, setS] = useState(left());
+  const [s, setS] = useState(() => Math.max(0, Math.ceil((endsAt - Date.now()) / 1000)));
   useEffect(() => {
-    setS(left());
     const t = setInterval(() => {
-      const l = left();
+      const l = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
       setS(l);
       if (l === 0) {
         clearInterval(t);
@@ -97,8 +95,14 @@ function Countdown({ endsAt, onDone }: { endsAt: number; onDone: () => void }) {
 export default function Home() {
   const { c } = useTheme();
   const { user, setUser } = useAuth();
-  const params = useLocalSearchParams<{ groupId?: string; groupMinutes?: string; groupName?: string }>();
-  const [minutes, setMinutes] = useState(30);
+  const params = useLocalSearchParams<{ groupId?: string; groupMinutes?: string; groupName?: string; groupSeq?: string }>();
+  const [selection, setSelection] = useState<{ seq?: string; min: number }>({ min: 30 });
+  const groupMin = parseInt(params.groupMinutes || '', 10);
+  const minutes =
+    params.groupSeq && selection.seq !== params.groupSeq && groupMin > 0
+      ? groupMin
+      : selection.min;
+  const setMinutes = (d: number) => setSelection({ seq: params.groupSeq, min: d });
   const [beast, setBeast] = useState(false);
   const [stakeCoins, setStakeCoins] = useState(0);
   const [intention, setIntention] = useState(user?.intention ?? '');
@@ -106,16 +110,11 @@ export default function Home() {
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [perms, setPerms] = useState<PermissionStatus>(getPermissionStatus());
+  const [todayScreenMin, setTodayScreenMin] = useState<number | null>(null);
   const progress = useSharedValue(0);
   const ref = useRef<Active | null>(null);
+  const restoredRef = useRef(false);
   const graceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    if (params.groupMinutes) {
-      const m = parseInt(params.groupMinutes, 10);
-      if (m > 0) setMinutes(m);
-    }
-  }, [params.groupMinutes]);
 
   const syncPolicyNow = useCallback(
     async (session: { active: boolean; endsAt: number; beast: boolean } | null) => {
@@ -129,6 +128,7 @@ export default function Home() {
   useFocusEffect(
     useCallback(() => {
       setPerms(getPermissionStatus());
+      getTodayTotalMinutes().then(setTodayScreenMin).catch(() => {});
     }, [])
   );
 
@@ -144,7 +144,7 @@ export default function Home() {
       }
       await activeStore.clear();
       await syncPolicyNow(null);
-      deactivateKeepAwake();
+      deactivateKeepAwake().catch(() => {});
       Notifications.cancelAllScheduledNotificationsAsync().catch(() => {});
       let text = completed ? '' : why ?? 'No coins this time.';
       let ok = completed;
@@ -162,9 +162,8 @@ export default function Home() {
           text = e.message;
         }
       }
-      Haptics.notificationAsync(
-        ok ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Error
-      );
+      if (ok) haptic.success();
+      else haptic.error();
       setResult({ ok, text });
     },
     [setUser, syncPolicyNow]
@@ -176,18 +175,22 @@ export default function Home() {
       setActive(a);
       const total = a.minutes * 60000;
       const elapsed = Date.now() - a.startedLocal;
-      progress.value = Math.min(1, Math.max(0, elapsed / total));
-      progress.value = withTiming(1, {
-        duration: Math.max(0, a.endsAt - Date.now()),
-        easing: Easing.linear,
-      });
+      progress.set(Math.min(1, Math.max(0, elapsed / total)));
+      progress.set(
+        withTiming(1, {
+          duration: Math.max(0, a.endsAt - Date.now()),
+          easing: Easing.linear,
+        })
+      );
       syncPolicyNow({ active: true, endsAt: a.endsAt, beast: a.beast });
-      activateKeepAwakeAsync();
+      activateKeepAwakeAsync().catch(() => {});
     },
     [progress, syncPolicyNow]
   );
 
   useEffect(() => {
+    if (restoredRef.current) return;
+    restoredRef.current = true;
     flushQueue().catch(() => {});
     activeStore.load().then((a) => {
       if (!a) return;
@@ -198,7 +201,7 @@ export default function Home() {
         run(a);
       }
     });
-  }, []);
+  }, [finish, run]);
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (st) => {
@@ -260,7 +263,7 @@ export default function Home() {
           },
         });
       } catch {}
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      haptic.medium();
       run(a);
     } catch (e: any) {
       setResult({ ok: false, text: e.message });
@@ -361,6 +364,26 @@ export default function Home() {
               </View>
             </Card>
           </PressableScale>
+        )}
+
+        {todayScreenMin !== null && (
+          <Card style={{ marginTop: space.md, padding: space.md }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Text style={{ color: c.muted, fontSize: 12, fontWeight: '600' }}>TODAY SCREEN TIME</Text>
+              <Text style={{ color: todayScreenMin > (user?.dailyGoalMinutes ?? 120) ? c.bad : c.good, fontWeight: '700', fontSize: 13 }}>
+                {Math.floor(todayScreenMin / 60)}h {Math.round(todayScreenMin % 60)}m / {Math.floor((user?.dailyGoalMinutes ?? 120) / 60)}h {(user?.dailyGoalMinutes ?? 120) % 60}m goal
+              </Text>
+            </View>
+            <View style={{ height: 8, borderRadius: 4, backgroundColor: c.line, marginTop: 8, overflow: 'hidden' }}>
+              <View
+                style={{
+                  width: `${Math.min(100, Math.round((todayScreenMin / Math.max(1, user?.dailyGoalMinutes ?? 120)) * 100))}%`,
+                  height: '100%',
+                  backgroundColor: todayScreenMin > (user?.dailyGoalMinutes ?? 120) ? c.bad : c.accent,
+                }}
+              />
+            </View>
+          </Card>
         )}
 
         {result && (
@@ -475,7 +498,7 @@ export default function Home() {
               <Switch
                 value={beast}
                 onValueChange={(v) => {
-                  Haptics.selectionAsync();
+                  haptic.select();
                   setBeast(v);
                 }}
                 trackColor={{ true: c.primary }}

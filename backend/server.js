@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { rateLimit } = require('express-rate-limit');
@@ -60,6 +61,7 @@ function createApp(options = {}) {
 
   const app = express();
   app.set('trust proxy', 1);
+  app.use(helmet());
   app.use(cors());
   app.use(express.json({ limit: '256kb' }));
 
@@ -565,7 +567,25 @@ function createApp(options = {}) {
     res.json(gs);
   });
 
+  app.get('/health', (_, res) => {
+    try {
+      db.prepare('SELECT 1').get();
+      res.json({ ok: true, db: 'ok', uptime: Math.round(process.uptime()) });
+    } catch {
+      res.status(503).json({ ok: false, db: 'error' });
+    }
+  });
+
   app.get('/', (_, res) => res.json({ app: 'Unplug API', ok: true }));
+
+  app.use((req, res) => {
+    res.status(404).json({ error: 'Route not found' });
+  });
+
+  app.use((err, _req, res, _next) => {
+    console.error('Unhandled API error:', err?.message || err);
+    res.status(err?.status || 500).json({ error: 'Internal server error' });
+  });
 
   app.locals.db = db;
   return app;
@@ -577,7 +597,16 @@ if (require.main === module) {
   }
   const PORT = process.env.PORT || 4000;
   const app = createApp();
-  app.listen(PORT, () => console.log(`Unplug API running on port ${PORT}`));
+  const server = app.listen(PORT, () => console.log(`Unplug API running on port ${PORT}`));
+
+  const shutdown = () => {
+    server.close(() => {
+      try { app.locals.db.close(); } catch {}
+      process.exit(0);
+    });
+  };
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
 }
 
 module.exports = { createApp };

@@ -73,6 +73,16 @@ class UnplugBlockerModule : Module() {
       }
     }
 
+    AsyncFunction("getTodayTotalMinutes") {
+      val ctx = appContext.reactContext ?: return@AsyncFunction 0.0
+      val installed = UsageTracker.getInstalledApps(ctx).mapNotNull { it["packageName"] }.toSet()
+      val total = UsageTracker.getTodayUsageMap(ctx)
+        .filterKeys { installed.contains(it) }
+        .values
+        .sumOf { it.minutes }
+      Math.round(total * 10.0) / 10.0
+    }
+
     Function("syncPolicy") { policyJson: String ->
       val ctx = appContext.reactContext ?: return@Function false
       UnplugPolicyStore.saveRaw(ctx, policyJson)

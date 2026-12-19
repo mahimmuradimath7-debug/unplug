@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Platform, Pressable, StyleProp, StyleSheet, Text, TextInput, View, ViewStyle, TextInputProps } from 'react-native';
+import { Platform, Pressable, StyleProp, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
+import { useSegments } from 'expo-router';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
@@ -12,7 +13,14 @@ import { radius, shadow, space, type, useTheme } from './theme';
 export function Screen({ children, scroll = false }: { children: React.ReactNode; scroll?: boolean }) {
   const { c } = useTheme();
   const i = useSafeAreaInsets();
-  return <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: i.top + space.md, paddingHorizontal: space.xl }}>{children}</View>;
+  const segments = useSegments();
+  // On web, NativeTabs renders a fixed pill bar at top (24px..64px).
+  const webTabOffset = Platform.OS === 'web' && segments[0] === '(tabs)' ? 64 : 0;
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: i.top + space.md + webTabOffset, paddingHorizontal: space.xl }}>
+      {children}
+    </View>
+  );
 }
 
 export function Card({ children, style, glass }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; glass?: boolean }) {
@@ -25,14 +33,35 @@ export function Card({ children, style, glass }: { children: React.ReactNode; st
   return <View style={[base, { backgroundColor: c.card }, shadow, style]}>{children}</View>;
 }
 
+export const haptic = {
+  light: () => {
+    if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+  },
+  medium: () => {
+    if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+  },
+  select: () => {
+    if (Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {});
+  },
+  success: () => {
+    if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+  },
+  warning: () => {
+    if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+  },
+  error: () => {
+    if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+  },
+};
+
 export function PressableScale({ children, onPress, style, label, disabled }: { children: React.ReactNode; onPress?: () => void; style?: StyleProp<ViewStyle>; label?: string; disabled?: boolean }) {
   const s = useSharedValue(1);
   const a = useAnimatedStyle(() => ({ transform: [{ scale: s.value }] }));
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} hitSlop={8}
-      onPressIn={() => { s.value = withSpring(0.96, { damping: 15, stiffness: 300 }); }}
-      onPressOut={() => { s.value = withSpring(1, { damping: 12, stiffness: 250 }); }}
-      onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onPress?.(); }}>
+      onPressIn={() => { s.set(withSpring(0.96, { damping: 15, stiffness: 300 })); }}
+      onPressOut={() => { s.set(withSpring(1, { damping: 12, stiffness: 250 })); }}
+      onPress={() => { haptic.light(); onPress?.(); }}>
       <Animated.View style={[a, style]}>{children}</Animated.View>
     </Pressable>
   );
@@ -53,7 +82,7 @@ export function Button({ title, onPress, loading, tone = 'primary' }: { title: s
 export function Skeleton({ h = 80 }: { h?: number }) {
   const { c } = useTheme();
   const o = useSharedValue(0.4);
-  useEffect(() => { o.value = withRepeat(withSequence(withTiming(1, { duration: 700 }), withTiming(0.4, { duration: 700 })), -1); }, []);
+  useEffect(() => { o.set(withRepeat(withSequence(withTiming(1, { duration: 700 }), withTiming(0.4, { duration: 700 })), -1)); }, [o]);
   const a = useAnimatedStyle(() => ({ opacity: o.value }));
   return <Animated.View style={[{ height: h, borderRadius: radius.md, backgroundColor: c.line, marginBottom: space.md }, a]} />;
 }
@@ -68,7 +97,7 @@ export function FloatingInput({ label, error, ...p }: TextInputProps & { label: 
   const [focus, setFocus] = useState(false);
   const up = !!p.value || focus;
   const t = useSharedValue(up ? 1 : 0);
-  useEffect(() => { t.value = withTiming(up ? 1 : 0, { duration: 160 }); }, [up]);
+  useEffect(() => { t.set(withTiming(up ? 1 : 0, { duration: 160 })); }, [up, t]);
   const l = useAnimatedStyle(() => ({ transform: [{ translateY: -t.value * 11 }, { scale: 1 - t.value * 0.18 }, { translateX: -t.value * 6 }] }));
   return (
     <View style={{ marginBottom: space.md }}>

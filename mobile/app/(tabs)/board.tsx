@@ -2,9 +2,8 @@ import React, { useCallback, useState } from 'react';
 import { RefreshControl, ScrollView, Share, Text, TextInput, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { router, useFocusEffect } from 'expo-router';
-import * as Haptics from 'expo-haptics';
 import { api } from '../../src/api';
-import { Button, Card, Empty, PressableScale, Screen, Skeleton } from '../../src/ui';
+import { Button, Card, Empty, PressableScale, Screen, Skeleton, haptic } from '../../src/ui';
 import { radius, space, type, useTheme } from '../../src/theme';
 
 type Row = { id: string; name: string; streak: number; xp?: number; tier?: string; minutes: number; rank: number; you: boolean };
@@ -73,7 +72,7 @@ export default function Board() {
     try {
       await api('/api/groups', 'POST', { name: groupName.trim() });
       setGroupName('');
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      haptic.success();
       await load();
     } catch (e: any) {
       setErr(e.message);
@@ -86,7 +85,7 @@ export default function Board() {
     try {
       await api('/api/groups/join', 'POST', { inviteCode: inviteCode.trim() });
       setInviteCode('');
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      haptic.success();
       await load();
     } catch (e: any) {
       setErr(e.message);
@@ -95,9 +94,9 @@ export default function Board() {
 
   const startGroupFocus = async (g: Group) => {
     try {
-      await api(`/api/groups/${g.id}/session`, 'POST', { minutes: 25, mode: 'normal' });
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      router.push({ pathname: '/(tabs)', params: { groupId: g.id, groupMinutes: '25', groupName: g.name } });
+      const gs = await api<{ id: string }>(`/api/groups/${g.id}/session`, 'POST', { minutes: 25, mode: 'normal' });
+      haptic.medium();
+      router.push({ pathname: '/(tabs)', params: { groupId: g.id, groupMinutes: '25', groupName: g.name, groupSeq: gs.id } });
     } catch (e: any) {
       setErr(e.message);
     }

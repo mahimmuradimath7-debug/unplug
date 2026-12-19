@@ -58,6 +58,7 @@ type NativeBlockerType = {
   openOverlaySettings(): void;
   getInstalledApps(): Promise<InstalledApp[]>;
   getTodayAppUsage(): Promise<Record<string, AppUsageStat>>;
+  getTodayTotalMinutes(): Promise<number>;
   syncPolicy(policyJson: string): boolean;
 };
 
@@ -107,6 +108,15 @@ export async function getTodayAppUsage(): Promise<Record<string, AppUsageStat>> 
     return await NativeBlocker.getTodayAppUsage();
   } catch {
     return {};
+  }
+}
+
+export async function getTodayTotalMinutes(): Promise<number | null> {
+  if (!NativeBlocker || !NativeBlocker.hasUsageAccess()) return null;
+  try {
+    return await NativeBlocker.getTodayTotalMinutes();
+  } catch {
+    return null;
   }
 }
 

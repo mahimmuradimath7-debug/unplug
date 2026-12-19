@@ -12,7 +12,6 @@ import {
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
-import * as Haptics from 'expo-haptics';
 import { api } from '../../src/api';
 import { User, useAuth } from '../../src/auth';
 import {
@@ -32,7 +31,7 @@ import {
   rulesStore,
   syncNativePolicy,
 } from '../../src/blocker';
-import { Button, Card, Empty, PressableScale, Screen } from '../../src/ui';
+import { Button, Card, Empty, PressableScale, Screen, haptic } from '../../src/ui';
 import { radius, space, type, useTheme } from '../../src/theme';
 
 const LIMIT_PRESETS = [0, 15, 30, 60];
@@ -200,7 +199,7 @@ export default function Apps() {
     if (rules.appLimits.some((l) => l.packageName === packageName || l.appName.toLowerCase() === appName.toLowerCase())) {
       return;
     }
-    Haptics.selectionAsync();
+    haptic.select();
     const nextLimits = [...rules.appLimits, { packageName, appName, dailyLimitMin: 30, dailyOpenLimit: 0 }];
     const nextNames = Array.from(new Set([...(user?.blocklist ?? []), appName]));
     await persistAll({ ...rules, appLimits: nextLimits }, nextNames);
@@ -215,14 +214,14 @@ export default function Apps() {
   };
 
   const removeRule = async (item: AppLimitRule) => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    haptic.warning();
     const nextLimits = rules.appLimits.filter((x) => x.packageName !== item.packageName);
     const nextNames = (user?.blocklist ?? []).filter((x) => x.toLowerCase() !== item.appName.toLowerCase());
     await persistAll({ ...rules, appLimits: nextLimits }, nextNames);
   };
 
   const cycleLimit = async (pkg: string) => {
-    Haptics.selectionAsync();
+    haptic.select();
     const nextLimits = rules.appLimits.map((l) => {
       if (l.packageName !== pkg) return l;
       const idx = LIMIT_PRESETS.indexOf(l.dailyLimitMin);
@@ -232,7 +231,7 @@ export default function Apps() {
   };
 
   const cycleOpens = async (pkg: string) => {
-    Haptics.selectionAsync();
+    haptic.select();
     const nextLimits = rules.appLimits.map((l) => {
       if (l.packageName !== pkg) return l;
       const idx = OPEN_PRESETS.indexOf(l.dailyOpenLimit);
@@ -242,7 +241,7 @@ export default function Apps() {
   };
 
   const togglePresetSchedule = async (preset: { id: string; name: string; startMin: number; endMin: number; days: number[] }) => {
-    Haptics.selectionAsync();
+    haptic.select();
     const pkgs = rules.appLimits.map((l) => l.packageName);
     const exists = rules.schedules.find((s) => s.id === preset.id);
     let nextSchedules: ScheduleRule[];
